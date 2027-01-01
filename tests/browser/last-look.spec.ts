@@ -17,7 +17,8 @@ const errorsOn = (page: Page) => {
   return errors;
 };
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
-const ready = (page: Page) => expect(page.getByText("Ready to use without internet.")).toBeVisible();
+// The site says nothing about it, so ask the browser if the copy is saved.
+const ready = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 
 test("the sample shows its slips, and ignoring one lowers the count", async ({ page }) => {
   await page.goto("/");
@@ -110,9 +111,21 @@ test("copy, save and share", async ({ page, context, browserName }) => {
   expect(readFileSync((await report.path())!, "utf8")).toMatch(/^Last Look: 5 to fix, 5 to check/);
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Last Look found 10 slips before Reviewer 2 did.");
+  await expect(page.getByRole("dialog").getByRole("heading")).toBeFocused(); // not a button, which would get a ring around it
   const [picture] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Save picture" }).click()]);
   const png = readFileSync((await picture.path())!);
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+test("the last line says who built it, and nothing else", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  const last = page.getByRole("contentinfo");
+  await expect(last).toHaveText("Built by Badar HossainPrivacy");
+  await expect(last.getByRole("link", { name: "Badar Hossain" })).toHaveAttribute("href", "https://badar-hossain.me/");
+  await expect(last.getByRole("link", { name: "Ravenence" })).toHaveAttribute("href", "https://ravenence.com");
+  const logo = last.getByRole("img", { name: "Ravenence" });
+  await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
 
 test("nothing is wider than a small phone", async ({ browser }) => {

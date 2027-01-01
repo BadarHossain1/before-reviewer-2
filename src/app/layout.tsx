@@ -35,10 +35,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main>{children}</main>
         <footer>
-          <p>Made by <a href="https://ravenence.com" rel="noopener">Ravenence</a>, a software studio.</p>
-          <StartOffline />
+          <p>Built by <a href="https://badar-hossain.me/" rel="noopener">Badar Hossain</a></p>
+          <a href="https://ravenence.com" rel="noopener" className="logo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small drawing, so there is nothing to optimise */}
+            <img src="/ravenence.svg" width={114} height={22} alt="Ravenence" />
+          </a>
           <p><a href="/privacy">Privacy</a></p>
         </footer>
+        <StartOffline />
       </body>
     </html>
   );

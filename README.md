@@ -37,4 +37,4 @@ npm run test:browser   # needs the build, and Chrome
 
 Next.js (exported as plain files), [mammoth](https://github.com/mwilliamson/mammoth.js) for Word and [PDF.js](https://mozilla.github.io/pdf.js/) for PDF.
 
-Made by [Ravenence](https://ravenence.com).
+Built by [Badar Hossain](https://badar-hossain.me/), [Ravenence](https://ravenence.com).

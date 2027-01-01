@@ -4,12 +4,14 @@ import { drawShareCard, shareText } from "@/lib/share-card";
 /** Shows the picture before it is shared. It has a number in it, and nothing from the paper. */
 export function ShareDialog({ found, onClose }: { found: number; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [card, setCard] = useState<{ file: File; url: string }>();
   const [said, setSaid] = useState("");
   const text = shareText(found);
 
   useEffect(() => {
     box.current?.showModal();
+    title.current?.focus(); // otherwise the browser picks a button and draws a ring around it
     let url = "";
     let gone = false;
     drawShareCard(found).then((blob) => {
@@ -29,7 +31,7 @@ export function ShareDialog({ found, onClose }: { found: number; onClose: () => 
 
   return (
     <dialog ref={box} className="share" onClose={onClose} aria-labelledby="share-title">
-      <h2 id="share-title">{text}</h2>
+      <h2 id="share-title" ref={title} tabIndex={-1}>{text}</h2>
       {/* eslint-disable-next-line @next/next/no-img-element -- drawn on this device, so there is nothing to optimise */}
       <div className="share-picture">{card && <img src={card.url} width={1200} height={630} alt={`A picture that says: ${text}`} />}</div>
       <p>The picture shows only the number. Nothing from your paper is in it.</p>

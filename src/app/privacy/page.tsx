@@ -9,7 +9,7 @@ export default function Privacy() {
       <p>When you drop a paper here, your own browser opens it and checks it. We do not get the file, its title, its text or the results.</p>
       <h2>How you can test this</h2>
       <ol>
-        <li>Open this site and wait until the last line says &ldquo;Ready to use without internet&rdquo;.</li>
+        <li>Open this site and wait half a minute, so your browser can save a copy of it.</li>
         <li>Turn on airplane mode, or pull out the network cable.</li>
         <li>Check a paper. It works the same.</li>
       </ol>

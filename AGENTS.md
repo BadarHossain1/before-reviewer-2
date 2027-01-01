@@ -4,7 +4,7 @@ Every AI coding agent (Claude Code, Codex, Cursor, etc.) reads this file first, 
 Keep it short. Facts and rules go here. Longer details go in `_docs/` (public) and `_private/` (only on our computer, never pushed), and are read only when needed.
 
 ## Project in one line
-A free website with three small tools for research authors. The first, **Last Look**, finds small slips in a Word or PDF paper, fully inside the browser. Made by Ravenence.
+A free website with three small tools for research authors. The first, **Last Look**, finds small slips in a Word or PDF paper, fully inside the browser. Built by Badar Hossain, Ravenence.
 
 ## Commands
 | Job | Command |
