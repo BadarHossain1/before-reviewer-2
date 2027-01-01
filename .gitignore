@@ -51,3 +51,5 @@ next-env.d.ts
 
 # planning notes, only on this computer
 /_private/
+
+.env*.local
