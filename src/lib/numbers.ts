@@ -22,6 +22,7 @@ export function plain(text: string): string {
   return text
     .replace(/[\u2010-\u2015\u2212\uFE63\uFF0D]/g, "-")
     .replace(/[\u00A0\u2000-\u200A\u202F\u205F]/g, " ")
+    .replace(/\u00C2(?=[\u00A0 ])/g, " ") // a space that was broken when the file was converted
     .replace(/(?<=\d)[\u00B7\u2219](?=\d)/g, ".");
 }
 

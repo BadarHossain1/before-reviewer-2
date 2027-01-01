@@ -1,7 +1,7 @@
 import { LastLook } from "@/components/last-look";
 import { Marked } from "@/components/pencil";
-import { CHECK_NAMES } from "@/lib/check-names";
-import { SAMPLE_SLIPS, TAGLINE } from "@/lib/site";
+import { CHECK_NAMES, GROUPS } from "@/lib/check-names";
+import { TAGLINE } from "@/lib/site";
 
 export default function Home() {
   return <LastLook intro={<Intro />} below={<Below />} />;
@@ -22,7 +22,7 @@ function Intro() {
         Last Look reads your research paper and shows you the small mistakes: a number in the abstract that does not match the results,
         a table that is not there, a note you forgot to delete.
       </p>
-      <p className="facts">Free. No account. No AI.</p>
+      <p className="facts">Free. No extra cost. No account.</p>
     </div>
   );
 }
@@ -31,34 +31,44 @@ function Below() {
   return (
     <>
       <section className="kinds" aria-labelledby="kinds-title">
-        <h2 id="kinds-title">Eight kinds of slips it looks for</h2>
-        <dl>
-          {Object.entries(CHECK_NAMES).map(([id, { name, example, about }]) => {
-            const [before, slip, after] = example.split("|");
-            return (
-              <div key={id}>
-                <dt>{name}</dt>
-                <dd><span className="from-paper">{before}<Marked>{slip}</Marked>{after}</span> <span className="about">{about}</span></dd>
-              </div>
-            );
-          })}
-        </dl>
-        <p className="limits">It does not read pictures, equations or scanned pages, and it does not judge your science. It is made for papers in English.</p>
+        <h2 id="kinds-title">The common slips it looks for</h2>
+        <p className="lead">
+          You have read your paper so many times that you no longer see these. Last Look shows you the exact words, where they are, and why they look wrong.
+        </p>
+        <div className="sheet marked-page">
+          {GROUPS.map(({ title, checks }) => (
+            <div className="group" key={title}>
+              <h3>{title}</h3>
+              <dl>
+                {checks.map((id) => {
+                  const { name, example, about } = CHECK_NAMES[id];
+                  const [before, slip, after] = example.split("|");
+                  return (
+                    <div key={id}>
+                      <dt>{name}</dt>
+                      <dd className="from-paper">{before}<Marked>{slip}</Marked>{after}</dd>
+                      <dd className="about">{about}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          ))}
+        </div>
+        <p className="limits">
+          When we are sure, it says &ldquo;Fix&rdquo;. When it needs your eye, it says &ldquo;Check&rdquo;. It can miss things. It does not read pictures, equations or scanned pages,
+          and it does not judge your science. It is made for papers in English.
+        </p>
       </section>
 
-      <section className="why-not" aria-labelledby="why-title">
-        <h2 id="why-title">Why not just ask ChatGPT or Gemini?</h2>
-        <p className="lead">Do that too. Use AI for your ideas and your English. Use Last Look for the slips.</p>
-        <ul>
-          <li><strong>Your paper is not uploaded.</strong> The checks run in your browser. It even works with your internet turned off.</li>
-          <li><strong>You see what was checked.</strong> It compares every number in your abstract with the rest of the paper, and tells you how many it looked at.</li>
-          <li><strong>Same paper, same answer.</strong> These are fixed rules, so the result does not change when you ask again.</li>
-        </ul>
-        <div className="challenge">
-          <h3>Try us both</h3>
-          <p>Our sample paper has {SAMPLE_SLIPS} slips in it. Ask your chatbot to find them all. Then drop the same file here and compare.</p>
-          <a className="button quiet" href="/sample-paper.docx" download>Download the sample</a>
-        </div>
+      <section className="why-not sheet" aria-labelledby="why-title">
+        <h2 id="why-title">Why not just ask ChatGPT?</h2>
+        <p className="lead">
+          Do ask it, or any other chatbot, about your ideas and your English. Small slips are a different job: page after page, one number against another, and then pointing at the exact place.
+          That is the only job Last Look does. The same paper gets the same answer every time, and your paper stays with you.
+        </p>
+        <p className="facts">It is free. No extra cost, no account, no limit on papers.</p>
+        <a className="button" href="#start">Check your paper</a>
       </section>
     </>
   );

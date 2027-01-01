@@ -26,3 +26,11 @@ test("(ref) in a table is the group to compare with, in the text it is a missing
   expect(results(checkLeftoverNotes, paperOf("Farms were cold.", [["Farm", "Ratio"], ["North", "1.00 (ref)"]]))).toEqual([]);
   expect(results(checkLeftoverNotes, paperOf("Farms were scored with a known scale (ref)."))).toEqual(['fix: A note was left in the text: "(ref)".']);
 });
+
+test("LaTeX code in a Word file is one result with every place", () => {
+  const paper = paperOf("An $L_2$ model with weight $+0.7607$.", "$CMI = \\frac{Heart}{Weight}$", "As \\cite{smith2020} says.");
+  expect(results(checkLeftoverNotes, paper)).toEqual(["check: LaTeX code is shown as plain text in 4 places."]);
+  expect(marked(checkLeftoverNotes, paper)).toEqual(["$L_2$", "$+0.7607$", "$CMI = \\frac{Heart}{Weight}$", "\\cite{smith2020}"]);
+});
+
+test.each(["It cost $5-$10 or US$ 3 to $4_000.", "From $12 million to $15 million."])("money is not code: %s", (text) => expect(results(checkLeftoverNotes, paperOf(text))).toEqual([]));

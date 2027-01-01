@@ -17,5 +17,5 @@ export function reportText(findings: Finding[]): string {
     ...f.quotes.map((q) => { const e = excerpt(q); return `   ${placeName(q.place)}: "${e.before}${e.slip}${e.after}"`; }),
     "",
   ].join("\n"));
-  return [`Last Look: ${title}`, "", ...list, "Checked with Last Look by Before Reviewer 2. It looks for eight kinds of slips and can miss things."].join("\n");
+  return [`Last Look: ${title}`, "", ...list, "Checked with Last Look by Before Reviewer 2. It can miss things."].join("\n");
 }

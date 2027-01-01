@@ -13,7 +13,7 @@ test("fixes come first, with the place and the words", () => {
     "Last Look: 1 to fix, 1 to check", "",
     "1. FIX: Table 3 is missing.", "   Table 1 has 82.4%.", "",
     "2. CHECK: The abstract says 84.2%.", "   Table 1 has 82.4%.", '   Abstract, page 1: "We saw 84.2% of them."', "",
-    "Checked with Last Look by Before Reviewer 2. It looks for eight kinds of slips and can miss things.",
+    "Checked with Last Look by Before Reviewer 2. It can miss things.",
   ].join("\n"));
 });
 test("nothing found", () => expect(reportText([])).toMatch(/^Last Look: no slips found/));

@@ -11,7 +11,7 @@ import { Looked, Results } from "./results";
 type State =
   | { step: "start"; error?: string }
   | { step: "working"; name: string; done: CheckResult[] }
-  | { step: "results"; name: string; seconds: number; report: Report; run: number; isSample: boolean };
+  | { step: "results"; name: string; report: Report; run: number; isSample: boolean };
 
 const SAMPLE = "sample-paper.docx";
 
@@ -25,14 +25,13 @@ export function LastLook({ intro, below }: { intro: ReactNode; below: ReactNode 
   const check = useCallback(async (getFile: () => Promise<File> | File, name: string, isSample = false) => {
     const mine = ++run.current;
     const isNewest = () => mine === run.current;
-    const start = performance.now();
     setState({ step: "working", name, done: [] });
     window.scrollTo({ top: 0 });
     try {
       const report = await checkPaper(await getFile(), (result) => {
         if (isNewest()) setState((s) => (s.step === "working" ? { ...s, done: [...s.done, result] } : s));
       });
-      if (isNewest()) setState({ step: "results", name, seconds: (performance.now() - start) / 1000, report, run: mine, isSample });
+      if (isNewest()) setState({ step: "results", name, report, run: mine, isSample });
     } catch (e) {
       if (isNewest()) setState({ step: "start", error: e instanceof ReadError ? e.message : "Something went wrong on our side. Reload the page and try again." });
     }
@@ -76,7 +75,7 @@ export function LastLook({ intro, below }: { intro: ReactNode; below: ReactNode 
   const working = state.step === "working";
   return (
     <>
-      <div className="opening">
+      <div className="opening" id="start">
         {intro}
         <div className={`sheet drop${over ? " drop-over" : ""}`}>
           {working ? <Working name={state.name} done={state.done} /> : (

@@ -17,3 +17,10 @@ test.each(["Why does this happen??", "Is it in the table?", "See Table 2.", "An 
 test("found inside a table too", () => {
   expect(marked(checkBrokenLinks, paperOf([["Smith [?]", "4.1"], ["Lee", "3.2"]]))).toEqual(["[?]"]);
 });
+
+test("letters that were broken when the file was converted", () => {
+  const paper = paperOf("He said \u00e2\u20ac\u0153calm\u00e2\u20ac? to G\u00c3\u00b3mez.", "All is well in Bogot\u00e1, \u00c2ngela.");
+  expect(results(checkBrokenLinks, paper)).toEqual(['fix: Some letters or marks are broken in 1 place, such as "\u00e2\u20ac\u0153".']);
+});
+
+test("a question mark between reference numbers", () => expect(marked(checkBrokenLinks, paperOf("A long goal [32, 49? ] of ours."))).toEqual(["[32, 49? ]"]));

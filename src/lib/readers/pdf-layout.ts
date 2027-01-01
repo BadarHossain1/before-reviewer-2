@@ -1,8 +1,10 @@
 import type { RawItem } from "@/lib/paper";
+import { asRaised } from "./raised";
 
 /** One piece of text on a page. `x` is its left edge and `y` its baseline, counted up from the bottom. */
 export interface Piece { text: string; x: number; y: number; size: number; width: number; font: string }
-export interface PdfPage { width: number; height: number; pieces: Piece[] }
+/** A page with a sideways table gives two of these, with the same `number`. */
+export interface PdfPage { width: number; height: number; pieces: Piece[]; number?: number }
 
 /** Pieces on one line with no wide gap between them: a line of a column, or one table cell. */
 interface Run { text: string; x: number; end: number; y: number; size: number; font: string; page: number }
@@ -11,7 +13,7 @@ type Row = Run[];
 
 /** A PDF only says where each piece of text is. This puts lines, columns, paragraphs and tables back together. */
 export function layoutPages(pages: PdfPage[]): RawItem[] {
-  const clean = withoutLineNumbers(withoutRepeats(pages.map((p, i) => runsOn(p, i + 1)), pages));
+  const clean = withoutLineNumbers(withoutRepeats(pages.map((p, i) => runsOn(p, p.number ?? i + 1)), pages));
   const body = bodyStyle(clean.flat());
   const rows = clean.flatMap((runs) => inReadingOrder(runs, body.size));
   return join(rows, body);
@@ -72,14 +74,6 @@ const WIDE_WORD = /^(?:\p{Lu} ){3,}\p{Lu}$/u;
  
 const tidy = (text: string) => text.replace(/[\u0000-\u001f\ufffd]+|\s+/g, " ").replace(/ +/g, " ").trim().replace(WIDE_WORD, (w) => w.replaceAll(" ", "")).replace(/(?<=\d)\] ?\[(?=[,;\u2010-\u2015-])/g, "").trim();
 
-/** The same rule as for Word: a power after a digit or a unit, otherwise a reference. */
-export function asRaised(before: string, raised: string): string {
-  const text = raised.trim();
-  if (!/^[\d\s,;\u2010-\u2015-]*\d[\d\s,;\u2010-\u2015-]*$/.test(text) && !/^\u2212\d$/.test(text)) return raised;
-  const canHavePower = /(?:\d|(?<!\p{L})(?:k?m|cm|mm|R|r|I|χ|η|s|h)|\))$/u.test(before);
-  return canHavePower && /^[\u2010-\u2015\u2212-]?\d$/.test(text) ? `^${text}` : ` [${text}]`;
-}
-
 // ---------- Things that are not part of the paper ----------
 
 const pattern = (text: string) => text.replace(/\d+/g, "#").replace(/\s+/g, " ").toLowerCase();
@@ -87,7 +81,7 @@ const pattern = (text: string) => text.replace(/\d+/g, "#").replace(/\s+/g, " ")
 /** Page headers, page footers and page numbers: the same line near the edge of several pages. */
 function withoutRepeats(pages: Run[][], sizes: PdfPage[]): Run[][] {
   const atEdge = (r: Run) => {
-    const { height } = sizes[r.page - 1];
+    const { height } = sizes.find((p, i) => (p.number ?? i + 1) === r.page)!;
     return r.y > height * 0.88 || r.y < height * 0.1;
   };
   const seen = new Map<string, Set<number>>();
@@ -97,7 +91,8 @@ function withoutRepeats(pages: Run[][], sizes: PdfPage[]): Run[][] {
     seen.set(key, (seen.get(key) ?? new Set()).add(r.page));
   }
   return pages.map((runs) => runs.filter((r) => {
-    if (!atEdge(r)) return true;
+    // "Table 2" at the top of a page looks like "Table 3" at the top of the next one, but it is a caption.
+    if (!atEdge(r) || CAPTION.test(r.text)) return true;
     const count = seen.get(pattern(r.text))!.size;
     return !(count >= 3 || (count === 2 && pages.length <= 4));
   }));
@@ -231,7 +226,7 @@ function wideTables(rows: Row[], gutter: number, size: number): Set<Row> {
 
 const KNOWN_HEADING =
   /^(?:(?:\d+|[IVX]+)[.)]?\s+)?(?:abstract|summary|introduction|background|(?:materials? and )?methods?|methodology|results?(?: and discussion)?|discussion|conclusions?|references|bibliography|acknowledge?ments?|appendix(?: [A-Z])?|funding)\s*:?$/i;
-const CAPTION = /^(?:fig(?:ure)?\.?|table)\s*(?:[A-Z]?\d+|[IVXLC]+)\b/i;
+const CAPTION = /^(?:fig(?:ure)?\.?|table)\s*(?:[A-Z]?\.?\d+|[IVXLC]+)\b/i;
 const LIST_MARK = /^(?:\[\d{1,3}\]|\(?\d{1,3}[.)]|[•▪–·-])$/;
 const LIST_START = /^(?:\[\d{1,3}\]|\d{1,3}\.)\s?\p{L}/u;
 
@@ -348,6 +343,8 @@ function wordsWithHyphen(rows: Row[]): Set<string> {
 function addLine(text: string, next: string, withHyphen: Set<string>): string {
   const split = /(\p{L}+)([-\u2010\u00ad])$/u.exec(text);
   const start = /^\p{L}+/u.exec(next)?.[0];
+  // Some journals print the first word of a line a second time, hidden at the end of the line above it.
+  if (start && start.length > 1 && new RegExp(`(?:^|\\s)${start}$`, "u").test(text) && !/^(?:that|had)$/.test(start)) return text + next.slice(start.length);
   if (split && start) {
     const keep = /^\p{Lu}/u.test(start) || withHyphen.has(`${split[1]}-${start}`.toLowerCase());
     return (keep ? `${text.slice(0, -1)}-` : text.slice(0, -1)) + next;

@@ -19,8 +19,9 @@ const WHY_ALIKE = "The abstract and the paper seem to describe the same thing wi
  * lead: how much better a swapped look-alike must fit than the exact number before we mention it.
  * digitLead: the same, when one digit is different. This is often just another result, so it needs more.
  * show: the lowest fit for naming a look-alike when the number is missing.
+ * strong: the lowest fit for a look-alike when the number itself is in the paper, but about something else.
  */
-export const LIMITS = { floor: 4, short: 2, least: 5, lead: 3, digitLead: 6, show: 3 };
+export const LIMITS = { floor: 4, short: 2, least: 5, lead: 3, digitLead: 6, show: 3, strong: 6 };
 /** In a very short paper, shared words say too little, so any exact number counts. */
 const SHORT_PAPER = 40;
 
@@ -52,7 +53,8 @@ export function compare(abstract: Block[], seen: Seen[], score: Scorer): Finding
         const how = same(rough, s);
         return how ? [{ s, how, fit: score(about, s.about) }] : [];
       });
-      const isShort = digitsOf(n.raw).replace(/^0+/, "").length <= LIMITS.short;
+      // "2.8" rarely turns up by chance, but "28" does.
+      const isShort = n.step === 1 && digitsOf(n.raw).replace(/^0+/, "").length <= LIMITS.short;
       const exact = equal.filter(({ how, fit }) => {
         if (shortPaper) return true;
         if (how === "loose") return fit >= LIMITS.least;
@@ -81,6 +83,8 @@ export function compare(abstract: Block[], seen: Seen[], score: Scorer): Finding
     const quotes: Quote[] = [{ text: block.text, start: n.start, end: n.end, place: block.place }];
     if (other) quotes.push({ text: other.text, start: other.start, end: other.end, place: other.place });
     const elsewhere = missing && equal.some((e) => e.s.value === n.value);
+    // The number is in the paper. Without a close look-alike, we have nothing that an author can act on.
+    if (!(other && (alike!.neighbours || alike!.fit >= LIMITS.strong)) && equal.some(({ s }) => s.value === n.value && s.percent === n.percent && (n.range || !s.range))) continue;
     let message = `The abstract says ${n.raw.trim()}.`;
     if (!missing) message += ` In a similar place, ${other!.where} has ${other!.raw.trim()}.`;
     else {
@@ -103,6 +107,7 @@ export function compare(abstract: Block[], seen: Seen[], score: Scorer): Finding
 /** Leave out numbers that nobody would expect to see again. */
 export function matters(n: NumberToken, text: string): boolean {
   const whole = n.step === 1 && !n.percent;
+  if (whole && /^\s?(?:pages|pp\b)/.test(text.slice(n.end))) return false;
   if (whole && n.value <= 10) return false;
   if (whole && n.value >= 1900 && n.value < 2100 && !n.raw.includes(",")) return false;
   return !isFurniture(n, text);

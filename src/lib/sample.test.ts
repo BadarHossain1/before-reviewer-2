@@ -12,14 +12,16 @@ test("the sample paper has a slip for every check, and the number we promise is 
     [
       "check abstract-numbers: The abstract says 84.2%. We could not find it again. "3. Results" has 82.4%.",
       "fix percentages: 45 out of 120 is 37.5%, not 35.7%.",
+      "check statistics: t(236) = 2.20 gives a p-value of about 0.029, but the text says p = 0.006.",
       "check figures-tables: Figure 2 is never mentioned in the text.",
       "fix figures-tables: Table 3 is mentioned, but this file has no caption for it.",
+      "fix references: Reference 8 is cited, but the list ends at 6.",
+      "check references: Reference 6 is in the list but never cited.",
       "fix broken-links: A link in the text is broken: "Error! Reference source not found".",
       "check chatbot-text: This looks like text left over from a chatbot: "Certainly! Here is".",
       "fix leftover-notes: A note was left in the text: "TODO".",
+      "fix repeated-words: A word is there twice: "the the".",
       "check short-forms: "RKS" is used 3 times but never explained.",
-      "fix references: Reference 8 is cited, but the list ends at 6.",
-      "check references: Reference 6 is in the list but never cited.",
     ]
   `);
   expect(found).toEqual(Object.keys(CHECKS));

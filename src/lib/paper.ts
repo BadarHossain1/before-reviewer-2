@@ -26,7 +26,7 @@ export interface Paper {
 }
 
 const ABSTRACT_HEADING = /^(abstract|summary)\s*[:.]?$/i;
-const ABSTRACT_INLINE = /^abstract\s*[:.—–-]\s*\S/i;
+const ABSTRACT_INLINE = /^(?:[Aa]bstract|ABSTRACT)\s*[:.—–-]\s*\S|^ABSTRACT\s+\p{Lu}/u;
 const ABSTRACT_PART =
   /^(background|introduction|context|objectives?|aims?|purpose|importance|design|setting|participants|patients|materials|methods?|methodology|results?|findings|discussion|conclusions?|interpretation|significance|funding)\b.{0,40}$/i;
 const ABSTRACT_END = /^(key\s?words?|index terms|abbreviations)\b/i;
@@ -35,7 +35,15 @@ const REFERENCES = /^((\d+|[ivxlc]+)[.)]?\s+)?(references|bibliography|works cit
 const AFTER_REFERENCES = /^(appendix|appendices|supplement\w*|supporting information|annex|tables?|figures?|acknowledg\w*|funding|author contributions?)\b/i;
 /** Dates, addresses and licences that journals print beside the abstract. */
 const JOURNAL_LINE = /https?:|doi\.org|©|@|^(?:received|revised|accepted|published|citation|copyright|academic editors?|edited by|reviewed by)\b/i;
-const CAPTION = /^(figure|fig\.?|table)\s*([A-Z]?\d+|[IVXLC]+)([a-z]?)\s*([.:|–—-])?\s*(.*)$/i;
+/** In a thesis, figures are numbered by chapter: "Figure 5.2". */
+const CAPTION = /^(figure|fig\.?|table)\s*([A-Z]?\.?\d+(?:[.-]\d+)*|[IVXLC]+)([a-z]?)\s*([.:|–—-])?\s*(.*)$/i;
+/** Pages that only list what is in the document. */
+const CONTENTS = /^(?:(?:table of )?contents|(?:list|index) of (?:figures|tables|abbreviations|acronyms|symbols|algorithms|publications|illustrations).{0,30})$/i;
+const DOTS = /(?:\.\s?){6,}|…{3,}/;
+/** An entry of a reference list: it starts with a name, and has a year in it. */
+const ENTRY = /^\s*(?:\[\d+\]\s*|\d+\.\s*)?\p{Lu}[\p{L}'’.-]*,?\s.{15,}\b(?:19|20)\d\d/u;
+/** "Smith, Ana, and Bo Lee. 2020. ..." */
+const FULL_NAMES = /^\p{Lu}[\p{L}'’ -]*(?:,\s\p{Lu}[^.]{1,250}|\sTeam)\.\s(?:19|20)\d\d[a-z]?\.\s/u;
 const MAX_ABSTRACT_WORDS = 900;
 const MAX_HEADING_WORDS = 25;
 
@@ -60,6 +68,9 @@ export function buildPaper(
   const unnamed = hasAbstract ? undefined : abstractWithNoHeading(items);
   // The first page of a PDF is full of names and addresses. They are not part of the text.
   const hasFront = source === "pdf" && items.some((i) => i.type === "heading" && INTRODUCTION.test(i.text.trim()));
+  const wayToName = source === "pdf" ? sectionNames(items) : () => true;
+  const bareList = items.some((i) => i.type !== "table" && REFERENCES.test(i.text.trim())) ? undefined : listWithNoHeading(items);
+  let inContents = false;
   let part: Part = hasAbstract || unnamed || hasFront ? "front" : "body";
   let section = "Start";
   let partsSeen = new Set<string>();
@@ -70,6 +81,7 @@ export function buildPaper(
 
   for (const item of items) {
     if (item === unnamed) part = "abstract";
+    if (item === bareList) { part = "references"; section = "References"; }
     // Many authors put their tables and figure captions after the reference list.
     if (part === "references" && (item.type === "table" || (item.type === "paragraph" && captionLabel(item.text.trim())))) {
       part = "body";
@@ -118,8 +130,10 @@ export function buildPaper(
       part = "body";
     }
 
-    if (isHeading) section = text;
-    const label = item.type === "paragraph" ? captionLabel(text) : undefined;
+    if (isHeading && wayToName(text)) section = text;
+    if (isHeading || CONTENTS.test(text)) inContents = CONTENTS.test(text);
+    const isContents = part !== "references" && (inContents || DOTS.test(text));
+    const label = item.type === "paragraph" && !isContents ? captionLabel(text) : undefined;
     if (label?.startsWith("Table")) {
       if (bareTable) bareTable.label = label;
       else caption = label;
@@ -132,7 +146,7 @@ export function buildPaper(
     const isJournalLine = source === "pdf" && part === "abstract" && JOURNAL_LINE.test(text) && text.split(/\s+/).length < 40;
     blocks.push({
       kind: label ? "caption" : item.type === "heading" && !isHeading ? "paragraph" : item.type, text,
-      part: isLateNote ? "body" : isJournalLine ? "front" : part,
+      part: isLateNote ? "body" : isJournalLine || isContents ? "front" : part,
       place: { section: isLateNote ? "Footnotes" : section, ...page(item) },
     });
   }
@@ -147,6 +161,24 @@ export function buildPaper(
 function startsAbstract(text: string, isHeading: boolean): boolean {
   const t = text.trim();
   return ABSTRACT_INLINE.test(t) || (ABSTRACT_HEADING.test(t) && (isHeading || /^abstract/i.test(t)));
+}
+
+/** A PDF has no real headings, only large letters. If the sections are numbered, we believe only the numbered ones. */
+function sectionNames(items: RawItem[]): (text: string) => boolean {
+  const isNumbered = (t: string) => /^(?:chapter\s+)?(?:\d+(?:\.\d+)*|[IVX]+|[A-Z])[.:)]?\s+\p{Lu}/iu.test(t);
+  const known = (t: string) => INTRODUCTION.test(t) || REFERENCES.test(t) || ABSTRACT_HEADING.test(t) || ABSTRACT_PART.test(t) || AFTER_REFERENCES.test(t) || CONTENTS.test(t);
+  const many = items.filter((i) => i.type === "heading" && isNumbered(i.text.trim())).length >= 4;
+  return (t) => known(t) || (many ? isNumbered(t) : /^[\p{Lu}\d]/u.test(t));
+}
+
+/** Some papers end with their references but never say "References". Gives the first one. */
+function listWithNoHeading(items: RawItem[]): RawItem | undefined {
+  let first: RawItem | undefined, entries = 0, others = 0;
+  for (const item of items.toReversed()) {
+    if (item.type === "footnote") continue;
+    if (item.type === "paragraph" && item.text.length < 900 && (ENTRY.test(item.text) || FULL_NAMES.test(item.text))) { first = item; entries++; others = 0; } else if (++others > (entries > 0 ? 1 : 4)) break;
+  }
+  return entries >= 8 ? first : undefined;
 }
 
 /** Some journals print the abstract with no heading. Gives its first paragraph. */
@@ -171,7 +203,12 @@ function abstractWithNoHeading(items: RawItem[]): RawItem | undefined {
     found = item;
     words += count;
   }
-  return words >= 80 ? found : undefined;
+  if (words >= 80) return found;
+
+  // In a PDF, the one long text between the authors and the introduction.
+  const start = first.findIndex((i) => i.type === "heading" && INTRODUCTION.test(i.text.trim()));
+  const long = first.slice(0, Math.max(0, start)).filter((i) => i.type === "paragraph" && i.text.split(/\s+/).length >= 90 && /[.!?]$/.test(i.text.trim()) && !/©|@/.test(i.text));
+  return long.length === 1 && first[0].page !== undefined ? long[0] : undefined;
 }
 
 function citesOthers(text: string): boolean {

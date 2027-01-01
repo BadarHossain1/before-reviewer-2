@@ -81,6 +81,10 @@ describe("the same number about something else", () => {
     expect(long("Accuracy of the sensor was 48% among 412 farms.", ...body))
       .toEqual(['The abstract says 48%. It appears again, but it seems to be about something else. "Results" has 84%.']);
   });
+  test("without a look-alike beside it, a number that is in the paper is not reported", () => {
+    expect(long("The model needs 28 MB in total.", "Rain fell on 28 days.")).toEqual([]);
+    expect(long("A 10.3-17.1 point gap remains.", "Rain fell for 10.3 hours and 17.1 hours.")).toEqual([]);
+  });
   test("a long number is found wherever it is, unless a swapped one fits much better", () => {
     expect(long("Accuracy of the sensor was 82.4%.", "Rain fell on 82.4% of days.")).toEqual([]);
     expect(long(claim.replace("84.2", "82.4"), "Accuracy of the sensor was 84.2% among 412 farms.", "Rain fell on 82.4% of days."))

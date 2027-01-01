@@ -1,5 +1,5 @@
-import { buildPaper } from "@/lib/paper";
-import { expect, test } from "vitest";
+import { buildPaper, type RawItem } from "@/lib/paper";
+import { describe, expect, test } from "vitest";
 import { checkFiguresTables } from "./figures-tables";
 import { marked, paperOf, results } from "./testing";
 
@@ -30,6 +30,42 @@ test("several never mentioned become one result", () => {
     "check: Figures 1 and 2 are never mentioned in the text.", "check: Table 2 is never mentioned in the text.",
   ]);
   expect(marked(checkFiguresTables, paper)).toEqual(["Figure 1", "Figure 2", "Table 2"]);
+});
+
+describe("a thesis, where figures are numbered by chapter", () => {
+  test("clean when all match", () => {
+    expect(run("See Figure 4.1, Figures 5.1 and 5.2, and Table 3.1.", "Figure 4.1: Map", "Figure 5.1: Plan", "Figure 5.2. Farm", "Table 3.1: Scores")).toEqual([]);
+  });
+  test("a missing one, a jump and a quiet one", () => {
+    expect(run("See Figure 4.1 and Figure 4.4.", "Figure 4.1: Map", "Figure 4.3: Plan")).toEqual([
+      "check: Figure 4.4 is mentioned, but this file has no caption for it.", "check: Figure 4.3 is never mentioned in the text.", "check: The numbering jumps over Figure 4.2.",
+    ]);
+  });
+  test("a sentence that starts with the number is not a caption", () => {
+    expect(run("Table 3.1 positions our farms.", "Table 3.1. Farms")).toEqual([]);
+  });
+  test("the list of figures at the start is not part of the text", () => {
+    expect(run("# List of Tables VII", "# List of Figures", "Figure 9. Old map", "# 1. Start", "See Figure 1.", "Figure 1. Map")).toEqual([]);
+  });
+});
+
+test("two different tables with one number", () => {
+  expect(run("See Table 1.", "Table 1. Farms in the north", "Table 1. Scores of all cows")).toEqual(["fix: 2 different tables are called Table 1."]);
+  expect(run("See Table 1.", "Table 1. Farms in the north", "Table 1. Farms in the north (continued)")).toEqual([]);
+});
+
+describe("a PDF can be read badly, so we say less", () => {
+  const pdf = (...lines: (string | string[][])[]) => results(checkFiguresTables, buildPaper("pdf", lines.map((l): RawItem => (typeof l === "string" ? { type: "paragraph", text: l } : { type: "table", rows: l }))));
+  test("a line of text that starts with the number is not a second caption", () => {
+    expect(pdf("The loss is shown in", "Fig. 1. [3] suggested that it falls.", "Fig. 1. Loss of the model")).toEqual([]);
+  });
+  test("a caption inside a table, or stuck to other text, is not missing", () => {
+    expect(pdf("See Table 1 and Table 2.", "Table 1. Farms", [["Table 2: Scores", "a"], ["b", "c"]])).toEqual([]);
+    expect(pdf("See Table I and Table II.", "TABLE I", "Benchmark Tools Query TABLE II")).toEqual([]);
+  });
+  test("one that is really not there is still found", () => {
+    expect(pdf("See Table 1 and Table 2.", "Table 1. Farms")).toEqual(["check: Table 2 is mentioned, but we could not find its caption."]);
+  });
 });
 
 test("long lists are kept short", () => {
@@ -72,4 +108,9 @@ test("in a PDF, a caption that is stuck to other text still counts", () => {
     { type: "paragraph", text: "Fig. 1. Cows in spring" }, { type: "paragraph", text: "They were looking at us. Fig. 2 Farms in the north" },
   ]);
   expect(results(checkFiguresTables, paper)).toEqual([]);
+});
+
+test("in a PDF, Figure 2 is not the caption of a missing Table 2", () => {
+  const paper = buildPaper("pdf", ["See Table 2; it is clear. Also Table 1 and Figure 2.", "TABLE 1 | Farms in the north", "FIGURE 2 | Cows in the south"].map((text): RawItem => ({ type: "paragraph", text })));
+  expect(results(checkFiguresTables, paper)).toContain("check: Table 2 is mentioned, but we could not find its caption.");
 });

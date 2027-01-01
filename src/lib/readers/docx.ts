@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import mammoth from "mammoth/mammoth.browser.js";
 import { buildPaper, type Paper, type RawItem } from "@/lib/paper";
 import { ReadError } from "./errors";
+import { asRaised } from "./raised";
 
 /** Read a Word file. Tracked changes are read as if accepted. Headers, footers and pictures are left out. */
 export async function readDocx(data: ArrayBuffer): Promise<Paper> {
@@ -128,11 +129,4 @@ function textOf(el: Element): string {
   };
   walk(el);
   return out.replace(/\s+/g, " ").trim();
-}
-
-/** Raised digits are a power after a digit or a unit ("5 m^2"). Anywhere else they are a reference ("known [12]"). */
-function asRaised(before: string, raised: string): string {
-  if (!/^[\d\s,;\u2010-\u2015-]*\d[\d\s,;\u2010-\u2015-]*$/.test(raised) && !/^\s*\u2212\d\s*$/.test(raised)) return raised;
-  const canHavePower = /(?:\d|(?<!\p{L})(?:k?m|cm|mm|R|r|I|χ|η|s|h)|\))$/u.test(before);
-  return canHavePower && /^\s*[\u2010-\u2015\u2212-]?\d\s*$/.test(raised) ? `^${raised.trim()}` : ` [${raised.trim()}]`;
 }

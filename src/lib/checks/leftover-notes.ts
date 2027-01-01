@@ -7,6 +7,8 @@ const NOTES = [
   /\[(?:insert|add|todo|your|placeholder)\b(?![^\]]*\b(?:table|fig(?:ure)?)\b)[^\]]{0,80}\]/gi,
   /[[(](?:cite|citations?|refs?|references?)(?: needed| here| missing)?\??[\])]/gi,
 ];
+/** LaTeX code shows up as plain text when it is pasted into Word. */
+const CODE = [/\$(?=[^$]*(?:\\[a-zA-Z]|[\^_]\{?[\w*+-])|[+-]\d)[^$\n]{1,200}\$(?!\d)/g, /\\(?:text(?:bf|it|tt)|emph|cite[pt]?|ref|label|frac|(?:sub)*section|begin|end)\{[^}]{0,60}\}?/g];
 const TBD = /\bTBD\b/g;
 
 export const checkLeftoverNotes: Check = (paper) => {
@@ -21,6 +23,15 @@ export const checkLeftoverNotes: Check = (paper) => {
     why: "This looks like a note to yourself or a placeholder that was never filled in.",
     quotes: [quote(line, start, words.length)],
   })));
+
+  const code = paper.source === "docx" ? lines.flatMap((line) => findAll(line, CODE).map((c) => ({ ...c, line }))) : [];
+  if (code.length > 0) {
+    findings.push({
+      check: "leftover-notes", level: "check",
+      message: code.length === 1 ? `LaTeX code is shown as plain text: "${code[0].words}".` : `LaTeX code is shown as plain text in ${code.length} places.`,
+      why: "Readers will see the code, not the formula. In Word, use Insert, then Equation.", quotes: code.map((c) => quote(c.line, c.start, c.words.length)),
+    });
+  }
 
   const { comments, trackedChanges } = paper.leftovers;
   const still = (n: number, what: string, why: string): Finding[] => (n === 0 ? [] : [{

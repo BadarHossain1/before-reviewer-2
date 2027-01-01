@@ -6,9 +6,9 @@ import { inOrder, reportText } from "@/lib/report-text";
 import { FindingCard } from "./finding-card";
 import { ShareDialog } from "./share-dialog";
 
-interface Props { name: string; seconds: number; report: Report; isSample: boolean; onAgain: () => void }
+interface Props { name: string; report: Report; isSample: boolean; onAgain: () => void }
 
-export function Results({ name, seconds, report, isSample, onAgain }: Props) {
+export function Results({ name, report, isSample, onAgain }: Props) {
   const all = inOrder(report.results.flatMap((r) => r.findings));
   const [ignored, setIgnored] = useState<ReadonlySet<number>>(new Set());
   const [said, setSaid] = useState("");
@@ -41,11 +41,11 @@ export function Results({ name, seconds, report, isSample, onAgain }: Props) {
             </>
           )}
         </h1>
-        <p className="file">{name}, checked on this device in {seconds < 1 ? "under a second" : `${Math.round(seconds)} ${Math.round(seconds) === 1 ? "second" : "seconds"}`}.</p>
+        <p className="file">{name}</p>
         {report.notices.map((n) => <p key={n} className="notice">{n}</p>)}
         {findings.length === 0 && (
           <p className="notice">
-            {skipped > 0 ? `${skipped} of the 8 checks could not run. See why below. ` : "All 8 checks ran. "}
+            {skipped > 0 ? `${skipped} of the ${report.results.length} checks could not run. See why below. ` : `All ${report.results.length} checks ran. `}
             Last Look can miss things, and it does not judge your science.
           </p>
         )}

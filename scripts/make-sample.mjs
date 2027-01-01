@@ -1,4 +1,4 @@
-// Makes public/sample-paper.docx: a made-up paper with one or more slips for each of the eight checks.
+// Makes public/sample-paper.docx: a made-up paper with one or more slips for each of the checks.
 // Run it again after a change: node scripts/make-sample.mjs
 import { writeFileSync } from "node:fs";
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
@@ -33,7 +33,7 @@ const children = [
   p("Table 1. Kind reviews in both groups."),
   table([["Group", "Reviewers", "Kind reviews", "Angry words (mean)"], ["Coffee", "120", "82.4%", "167"], ["Hot water", "118", "31.5%", "412"]]),
   p(""),
-  p("The effect was the same for morning and evening reviews (Table 3). Three reviewers asked for a second cup and accepted the paper with no changes."),
+  p("Kind reviews also had more exclamation marks, t(236) = 2.20, p = 0.006, and we counted all of the the smiling faces. The effect was the same for morning and evening reviews (Table 3). Three reviewers asked for a second cup and accepted the paper with no changes."),
   p("Figure 2. A happy reviewer (artist's impression)."),
 
   h("4. Discussion"),

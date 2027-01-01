@@ -2,7 +2,8 @@ import type { Paper, Place } from "@/lib/paper";
 
 export type CheckId =
   | "abstract-numbers" | "percentages" | "figures-tables" | "broken-links"
-  | "chatbot-text" | "leftover-notes" | "short-forms" | "references";
+  | "chatbot-text" | "leftover-notes" | "short-forms" | "references"
+  | "statistics" | "repeated-words";
 
 /** A piece of the paper. `start` and `end` mark the slip inside `text`. */
 export interface Quote { text: string; start: number; end: number; place: Place }

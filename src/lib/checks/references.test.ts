@@ -59,7 +59,7 @@ test("when most of the list cannot be matched, it says so instead of guessing", 
 
 test("papers that cite by name are skipped, not called clean", () => {
   const skipped = (...l: string[]) => checkReferences(paperOf(...l)).skipped;
-  expect(skipped("Known (Smith, 2020).", ...list(5, () => ""))).toBe("This paper does not use numbered references.");
+  expect(skipped("Known (Smith, 2020).", ...list(5, () => ""))).toBe("We could not see how this paper cites its references.");
   expect(skipped("Known [1, 2, 3].")).toBe("We could not find a reference list.");
 });
 
@@ -79,4 +79,75 @@ describe("in a PDF the list may be read badly", () => {
     const paper = buildPaper("pdf", [["paragraph", "Known [1, 2], shown [3] and told [4-12]."], ["heading", "References"], ...[1, 2, 3, 4, 5, 6, 7].map((i) => ["paragraph", entry(i)])].map(([type, text]) => ({ type, text }) as RawItem));
     expect(checkReferences(paper)).toMatchObject({ findings: [], skipped: "We could not read the whole reference list in this PDF. Word gives a better check." });
   });
+});
+
+test("a range as IEEE writes it, and words such as scale before a number", () => {
+  expect(run("Known [1]–[3], and at scale [4]. It is in range [5].", ...list(5))).toEqual([]);
+});
+
+test("a reference that may be cited in a table or the first pages is not called never cited", () => {
+  expect(results(checkReferences, paperOf("Known [1-4].", [["Smith =[5]", "3"]], ...list(5)))).toEqual([]);
+});
+
+test("one entry on two lines is one entry", () => {
+  expect(run("Known [1-5].", "# References", "Smith J. Farms. In:", "Farm Days. 2020.", ...Array.from({ length: 4 }, (_, i) => `Lee K. Paper number ${i}. 2020.`))).toEqual([]);
+});
+
+describe("by name and year", () => {
+  const entries = ["# References", "Gómez-Ruiz, A., & Lee, K. (2018). Calm cows. Farm J.", "Khan, S. (2019). Loud cows. Farm J.", "Müller, B., Roy, T., & Das, P. (2020). Old cows. Farm J.",
+    "Smith, J., & Park, H. (2017). New cows. Farm J.", "van der Berg, L., et al. (2021). Red cows. Farm J.", "World Health Organization. (2020). All cows."];
+  const good = "Cows are calm (Gomez-Ruiz & Lee, 2018; see also Müller et al., 2020). Khan (2019) and Smith and Park (2017) agree, as did van der Berg et al. (2021) and others (WHO, 2020). Smith and Park's (2017) view won (Smith & Park, 2017).";
+  const names = (text: string, ...more: string[]) => results(checkReferences, paperOf(good, text, ...entries, ...more));
+
+  test("clean when all match", () => {
+    expect(names("It was warm (June, 2020). Similarly, Müller & Roy (2020) agree.")).toEqual([]);
+    expect(checkReferences(paperOf(good, ...entries)).looked).toBe("We matched 6 references with 6 places where you cite them by name and year.");
+  });
+  test("another year", () => {
+    expect(names("It was so (Smith & Park, 2016).")).toEqual(["check: Smith 2016 is cited, but the list has Smith from 2017."]);
+  });
+  test("not in the list", () => {
+    expect(names("It was so (Novak et al., 2016). Novak et al. (2016) said it.")).toEqual(["check: Novak 2016 is cited, but we could not find Novak in the list."]);
+  });
+  test("never cited", () => {
+    expect(names("It rained.", "Turner, M. (2015). Blue cows. Farm J.")).toEqual(["check: 1 reference in the list seems to be never cited."]);
+  });
+  test("a word and a year is not always a citation", () => {
+    expect(names("We used it (Python, 2020), in the city (Dhaka, 2021), and the Health and Safety Act (2011).")).toEqual([]);
+  });
+});
+
+test("the first name can come first", () => {
+  const people = ["Khan", "Roy", "Das", "Smith", "Park", "Baker"];
+  const entries = ["# References", ...people.map((p) => `Lee C. ${p} and Jane Howard. Cows of ${p}. Farm J, 2020.`)];
+  const text = people.map((p) => `It works (${p} & Howard, 2020).`).join(" ");
+  expect(run(text, ...entries)).toEqual([]);
+  expect(run(text, ...entries, "Ana B. Novak. Blue cows. Farm J, 2011.")).toEqual(["check: 1 reference in the list seems to be never cited."]);
+});
+
+describe("the same work two times", () => {
+  const twoOf = (a: string, b: string) => run("Known [1-4].", "# References", `1. ${a}`, `2. ${b}`, "3. Lee K. Other farms. 2019.", "4. Roy T. More farms. 2018.");
+  test.each([
+    ["the same title", "Smith J, Lee K. The daily life of calm cows in wet fields. Farm J. 2020;3:1-9.", "Smith J, et al. The Daily Life of Calm Cows in Wet Fields. Farm Journal, 2020."],
+    ["the same DOI", "Smith J. Calm cows. 2020. https://doi.org/10.1234/Farm.5501", "J. Smith, Calm cows, 2020, doi: 10.1234/farm.5501."],
+  ])("%s", (_, a, b) => expect(twoOf(a, b)).toEqual(["check: References 1 and 2 look like the same work."]));
+  test.each([
+    ["two parts", "Smith J. The daily life of calm cows in wet fields, part one. Farm J. 2020.", "Smith J. The daily life of calm cows in wet fields, part two. Farm J. 2020."],
+    ["the same authors and meeting", "J. Smith, K. Lee, and T. Roy, \"Calm cows,\" in Proceedings of the World Meeting on Farms and Animals, 2020.", "J. Smith, K. Lee, and T. Roy, \"Loud cows,\" in Proceedings of the World Meeting on Farms and Animals, 2020."],
+  ])("but not %s", (_, a, b) => expect(twoOf(a, b)).toEqual([]));
+});
+
+test("another work with the same DOI has the wrong one", () => {
+  expect(run("Known [1-3].", "# References", "1. Smith J. Calm cows. 2020. doi:10.1234/a.1001", "2. Lee K. Loud cows. 1978. doi:10.1234/a.1001", "3. Roy T. Red cows. 2001.")).toEqual(["check: References 1 and 2 have the same DOI."]);
+});
+
+test("equation numbers are not citations when the paper cites by name", () => {
+  const people = ["Khan", "Roy", "Das", "Smith", "Park", "Novak", "Turner", "Young"];
+  const paper = paperOf("We use (1), then (2) and (3). It gives (4), and (5).", people.map((p) => `It works (${p} et al., 2020).`).join(" "), "# References", ...people.map((p) => `${p}, A., et al. (2020). Cows of ${p}. Farm J.`));
+  expect(results(checkReferences, paper)).toEqual([]);
+  expect(checkReferences(paper).looked).toMatch(/by name and year/);
+});
+
+test("a DOI that was cut in two by the end of a line is not compared", () => {
+  expect(run("Known [1-3].", "# References", "1. Smith J. Calm cows. 2020. doi:10.1016/j. farm.2020.1", "2. Lee K. Loud cows. 1978. doi:10.1016/j. farm.1978.3", "3. Roy T. Red cows. 2001.")).toEqual([]);
 });

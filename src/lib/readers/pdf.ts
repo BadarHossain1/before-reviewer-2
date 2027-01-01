@@ -18,11 +18,11 @@ export async function readPdf(data: ArrayBuffer): Promise<Paper> {
     const file = await task.promise;
     const pages = await Promise.all(Array.from({ length: file.numPages }, async (_, i) => {
       const page = await file.getPage(i + 1);
-      return { layout: await piecesOn(page, pdfjs), notes: await notesOn(page) };
+      return { layout: (await piecesOn(page, pdfjs)).map((p) => ({ ...p, number: i + 1 })), notes: await notesOn(page) };
     }));
-    const letters = pages.flatMap((p) => p.layout.pieces).reduce((n, p) => n + (p.text.match(/\p{L}/gu)?.length ?? 0), 0);
+    const letters = pages.flatMap((p) => p.layout).flatMap((p) => p.pieces).reduce((n, p) => n + (p.text.match(/\p{L}/gu)?.length ?? 0), 0);
     if (letters < 100) throw new ReadError("scanned");
-    return buildPaper("pdf", layoutPages(pages.map((p) => p.layout)), {
+    return buildPaper("pdf", layoutPages(pages.flatMap((p) => p.layout)), {
       leftovers: { comments: pages.reduce((n, p) => n + p.notes, 0), trackedChanges: 0 },
       notices: ["Word gives a better check."],
     });
@@ -43,7 +43,7 @@ async function load(): Promise<PdfJs> {
   return pdfjs;
 }
 
-async function piecesOn(page: Page, { Util }: PdfJs): Promise<PdfPage> {
+async function piecesOn(page: Page, { Util }: PdfJs): Promise<PdfPage[]> {
   const view = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent();
   const turned: { item: { str: string; width: number; fontName: string }; m: number[]; turn: number }[] = [];
@@ -52,19 +52,24 @@ async function piecesOn(page: Page, { Util }: PdfJs): Promise<PdfPage> {
     const m: number[] = Util.transform(view.transform, item.transform);
     turned.push({ item, m, turn: Math.round(Math.atan2(m[1], m[0]) / (Math.PI / 2)) & 3 });
   }
-  // Wide tables are often printed sideways. Turn the page the way most of its text runs, and drop the rest.
+  // Wide tables are often printed sideways. Turn the page the way most of its text runs.
   const letters = [0, 0, 0, 0];
   for (const t of turned) letters[t.turn] += t.item.str.length;
   const main = letters.indexOf(Math.max(...letters));
-  const pieces = turned.filter((t) => t.turn === main).map(({ item, m }): Piece => {
-    const [x, y] = [[m[4], m[5]], [m[5], view.width - m[4]], [view.width - m[4], view.height - m[5]], [view.height - m[5], m[4]]][main];
-    const sideways = main % 2 === 1;
+  // The title and page number can still run the other way. Names beside a graph are sideways too, and those we drop.
+  const hasTable = (turn: number) => letters[turn] > 150 && /(?:table|fig(?:ure)?\.?)\s*(?:\d|[IVX])/i.test(turned.filter((t) => t.turn === turn).map((t) => t.item.str).join(" "));
+  return [main, ...[0, 1, 2, 3].filter((turn) => turn !== main && hasTable(turn))].map((turn) => turnedPage(turned.filter((t) => t.turn === turn), turn, view));
+}
+
+function turnedPage(turned: { item: { str: string; width: number; fontName: string }; m: number[] }[], turn: number, view: { width: number; height: number }): PdfPage {
+  const sideways = turn % 2 === 1;
+  const pieces = turned.map(({ item, m }): Piece => {
+    const [x, y] = [[m[4], m[5]], [m[5], view.width - m[4]], [view.width - m[4], view.height - m[5]], [view.height - m[5], m[4]]][turn];
     return {
       text: item.str, x, y: (sideways ? view.width : view.height) - y,
       size: Math.hypot(m[2], m[3]), width: item.width, font: item.fontName,
     };
   });
-  const sideways = main % 2 === 1;
   return { width: sideways ? view.height : view.width, height: sideways ? view.width : view.height, pieces };
 }
 

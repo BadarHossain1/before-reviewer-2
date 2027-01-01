@@ -23,14 +23,14 @@ const ready = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.
 test("the sample shows its slips, and ignoring one lowers the count", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Try a sample paper" }).click();
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   await expect(title(page)).toBeFocused();
-  await expect(page.getByRole("article")).toHaveCount(10);
+  await expect(page.getByRole("article")).toHaveCount(12);
   await expect(page.getByText("We compared 6 numbers in your abstract")).toBeVisible();
   await page.getByRole("button", { name: /^Ignore: Table 3/ }).click();
-  await expect(title(page)).toHaveText("4 to fix, 5 to check");
+  await expect(title(page)).toHaveText("5 to fix, 6 to check");
   await page.getByRole("button", { name: "Bring it back" }).click();
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
 });
 
 test("a dropped file is checked, and a second one clears the first", async ({ page }) => {
@@ -44,7 +44,7 @@ test("a dropped file is checked, and a second one clears the first", async ({ pa
     await page.locator("main").dispatchEvent("drop", { dataTransfer: data });
   };
   await drop(SAMPLE, "first.docx");
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   await page.getByRole("button", { name: /^Ignore: Table 3/ }).click();
   await drop((await word()).buffer, "second.docx");
   await expect(title(page)).toHaveText(/^No slips found/);
@@ -90,7 +90,7 @@ test("it works with the keyboard only", async ({ page }) => {
     await page.keyboard.press("Enter");
   };
   await press("Try a sample paper");
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   await press("Share");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -108,9 +108,9 @@ test("copy, save and share", async ({ page, context, browserName }) => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("1. FIX: 45 out of 120 is 37.5%, not 35.7%.");
   }
   const [report] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save the report" }).click()]);
-  expect(readFileSync((await report.path())!, "utf8")).toMatch(/^Last Look: 5 to fix, 5 to check/);
+  expect(readFileSync((await report.path())!, "utf8")).toMatch(/^Last Look: 6 to fix, 6 to check/);
   await page.getByRole("button", { name: "Share", exact: true }).click();
-  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Last Look found 10 slips before Reviewer 2 did.");
+  await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("Last Look found 12 slips before Reviewer 2 did.");
   await expect(page.getByRole("dialog").getByRole("heading")).toBeFocused(); // not a button, which would get a ring around it
   const [picture] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Save picture" }).click()]);
   const png = readFileSync((await picture.path())!);
@@ -134,7 +134,7 @@ test("nothing is wider than a small phone", async ({ browser }) => {
   await page.goto("/");
   await fits();
   await page.getByRole("button", { name: "Try a sample paper" }).click();
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   await fits();
   await page.goto("/privacy");
   await fits();
@@ -150,7 +150,7 @@ test("after one visit it works without internet, for Word and PDF", async ({ pag
   await expect(title(page)).toHaveText(/^No slips found/);
   await page.getByRole("button", { name: "Check another paper" }).click();
   await choose(page, { name: "a.docx", mimeType: "", buffer: SAMPLE });
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   expect(errors).toEqual([]); // the checks ran beside the page, not on it
   await page.goto("/privacy");
   await expect(title(page)).toHaveText("Your paper never leaves your device");
@@ -168,7 +168,7 @@ test("checking a paper sends nothing out", async ({ page, baseURL }) => {
   const blocked = errorsOn(page);
   await page.goto("/");
   await choose(page, { name: "secret-title.docx", mimeType: "", buffer: SAMPLE });
-  await expect(title(page)).toHaveText("5 to fix, 5 to check");
+  await expect(title(page)).toHaveText("6 to fix, 6 to check");
   await chooseAgain(page);
   expect([...new Set(asked)]).toEqual([`GET ${new URL(baseURL!).origin}`]);
   expect(blocked).toEqual([]);

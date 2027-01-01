@@ -113,19 +113,20 @@ footer a { display: inline-block; padding-block: var(--space-2); }
 .error { padding: var(--space-3) var(--space-4); background: var(--color-red-pale); border: 1px solid var(--color-red); font-weight: 600; }
 
 /* ---------- Below the start ---------- */
-.kinds, .why-not { padding-block: var(--space-12); border-top: 1px solid var(--color-rule); }
-.kinds dl { margin-top: var(--space-8); display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-12); }
-.kinds dl > div { padding-block: var(--space-4); border-top: 1px solid var(--color-rule); }
-.kinds dt { font-weight: 650; }
-.from-paper { display: inline-block; font-size: var(--text-l); line-height: 1.7; margin-right: var(--space-3); }
+.kinds { padding-block: var(--space-12); border-top: 1px solid var(--color-rule); }
+.kinds h2, .why-not h2 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem); }
+.kinds > .lead { margin-top: var(--space-4); max-width: 42rem; }
+.marked-page { margin-top: var(--space-8); padding: var(--space-8) clamp(1.25rem, 5vw, 4rem); display: grid; gap: var(--space-12); }
+.marked-page h3 { font-size: var(--text-xl); }
+.marked-page dl { margin-top: var(--space-4); }
+.marked-page dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-block: var(--space-4); border-top: 1px solid var(--color-rule); }
+.marked-page dt { font-weight: 650; }
+.from-paper { font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.625rem); line-height: 1.55; overflow-wrap: anywhere; }
 .about, .limits { color: var(--color-quiet); }
-.limits { margin-top: var(--space-6); max-width: 44rem; }
-.why-not .lead { margin-top: var(--space-4); }
-.why-not ul { margin-top: var(--space-6); display: grid; gap: var(--space-4); max-width: 40rem; }
-.why-not strong { display: block; font-weight: 650; }
-.challenge { margin-top: var(--space-8); display: grid; gap: var(--space-4); justify-items: start; align-content: start; }
-.challenge h3 { font-size: var(--text-xl); }
-.challenge p { max-width: 30rem; }
+.limits { margin-top: var(--space-6); max-width: 48rem; }
+.why-not { padding: var(--space-8) clamp(1.25rem, 5vw, 4rem) var(--space-12); display: grid; gap: var(--space-4); justify-items: start; }
+.why-not .lead { max-width: 46rem; }
+.why-not .facts { margin-top: 0; }
 
 /* ---------- What was looked at ---------- */
 .looked { display: grid; }
@@ -181,7 +182,9 @@ footer a { display: inline-block; padding-block: var(--space-2); }
 .text-page ol { list-style: decimal; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
 
 @media (min-width: 46rem) {
-  .kinds dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .marked-page dl > div { grid-template: auto 1fr / minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-12); }
+  .marked-page .from-paper { grid-area: 1 / 1 / 3 / 2; }
+  .marked-page dt, .marked-page .about { grid-column: 2; }
   .finding { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
   .level { align-self: start; line-height: 1.85; }
   .finding-body { grid-column: 2; }
@@ -190,8 +193,6 @@ footer a { display: inline-block; padding-block: var(--space-2); }
 @media (min-width: 62rem) {
   .opening { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: var(--space-12); padding-block: var(--space-12) var(--space-24); }
   .drop { min-height: 30rem; }
-  .why-not { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-16); }
-  .why-not > h2, .why-not > .lead { grid-column: 1 / -1; }
   .results { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--space-12); }
   .summary { position: sticky; top: var(--space-6); }
 }

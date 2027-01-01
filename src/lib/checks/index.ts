@@ -6,19 +6,23 @@ import { checkFiguresTables } from "./figures-tables";
 import { checkLeftoverNotes } from "./leftover-notes";
 import { checkPercentages } from "./percentages";
 import { checkReferences } from "./references";
+import { checkRepeatedWords } from "./repeated-words";
 import { checkShortForms } from "./short-forms";
+import { checkStatistics } from "./statistics";
 import type { Check, CheckId, CheckResult } from "./types";
 
 /** Every check, in the order the user sees them. */
 export const CHECKS: Record<CheckId, Check> = {
   "abstract-numbers": checkAbstractNumbers,
   percentages: checkPercentages,
+  statistics: checkStatistics,
   "figures-tables": checkFiguresTables,
+  references: checkReferences,
   "broken-links": checkBrokenLinks,
   "chatbot-text": checkChatbotText,
   "leftover-notes": checkLeftoverNotes,
+  "repeated-words": checkRepeatedWords,
   "short-forms": checkShortForms,
-  references: checkReferences,
 };
 
 /** `clean` counts the checks that ran and found nothing. Skipped checks are not clean. */

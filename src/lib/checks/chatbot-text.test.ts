@@ -23,3 +23,11 @@ test.each([
 test("links in the reference list are looked at too", () => {
   expect(results(checkChatbotText, paperOf("# References", "1. Smith. https://a.org/?utm_source=chatgpt.com"))).toHaveLength(1);
 });
+
+test.each([
+  "Here is the IEEE-formatted draft for Section IV: Results.", "How does this section look to you?", "If you approve, the next step is to write Section IV.",
+  "We end with the final section of your paper.",
+])("talk between an author and a chatbot: %s", (text) => expect(results(checkChatbotText, paperOf(text))).toHaveLength(1));
+
+test.each(["Here is the final version of the model.", "How does this change affect farms?", "If you approve, sign the form."])("but not: %s", (text) =>
+  expect(results(checkChatbotText, paperOf(text))).toEqual([]));
